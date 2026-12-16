@@ -123,7 +123,8 @@ def scan_zone(text: str, source: str = "<zone>") -> Report:
             return depth
         line, value = entries[0]
         includes = [x.lower() for x in re.findall(r"include:([^\s]+)", value, re.I)]
-        total = depth + len(includes)
+        # RFC 7208: include, a, mx, ptr, exists and redirect each consume one DNS lookup.
+        total = depth + len(includes) + len(re.findall(r"\b(?:a|mx|ptr|exists:|redirect=)\b", value, re.I))
         report.max_lookups = max(report.max_lookups, total)
         if total > MAX_LOOKUPS:
             add("SP002", line, f"lookups={total} limit={MAX_LOOKUPS} name={name}")
