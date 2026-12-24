@@ -6,10 +6,29 @@ SPF/DKIM/DMARC chain verifier。零依赖 Python 3.10+；text/json 双出口共�
 
 ```bash
 cd spfchain
-python -m pip install -e .
+python -m pip install "spfchain @ git+https://github.com/xuange-hu/spfchain@v1"
 python -m spfchain --zone config/example.zone
 python -m spfchain --zone config/example.zone --format json
 python -m spfchain --zone config/example.zone --fail-on critical
+```
+
+第一条命令输出：
+
+```text
+spfchain report
+  records     : 3
+  SPF names   : 2
+  max lookups : 3
+  findings    : 4
+  [critical] SP003 example.zone:0 SPF include loop
+             evidence: include loop at example.com
+  [critical] SP003 example.zone:0 SPF include loop
+             evidence: include loop at _spf.a.example
+  [high    ] SP005 example.zone:0 DKIM selector missing
+             evidence: no DKIM record
+  [high    ] SP004 example.zone:3 DMARC missing or p=none
+             evidence: v=DMARC1; p=none; rua=mailto:d@example.com
+  note: DNS is read from a zone dump; live resolution requires a separate step
 ```
 
 ## 设计要点
