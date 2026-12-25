@@ -27,10 +27,10 @@ spfchain report
              evidence: include loop at example.com
   [critical] SP003 example.zone:0 SPF include loop
              evidence: include loop at _spf.a.example
-  [high    ] SP005 example.zone:0 DKIM selector missing
-             evidence: no DKIM record
   [high    ] SP004 example.zone:3 DMARC missing or p=none
              evidence: v=DMARC1; p=none; rua=mailto:d@example.com
+  [low     ] SP005 example.zone:0 DKIM selector missing
+             evidence: no DKIM TXT in this dump and no ._domainkey. owner present; verify <selector>._domainkey.<domain> directly
   note: DNS is read from a zone dump; live resolution requires a separate step
 ```
 
@@ -39,6 +39,7 @@ spfchain report
 - SPF include chains are walked as a graph with loop detection.
 - Lookup count is accumulated along the walk, not per record.
 - DMARC p=none is treated as no enforcement, same as a missing record.
+- A partial zone dump (no `_dmarc.*` / `.*_domainkey.*` owner names) cannot prove DMARC/DKIM is missing: SP004/SP005 are reported as `low` with a note instead of `high` (real-world regression found on google.com TXT-only dump).
 
 ## 输出契约
 

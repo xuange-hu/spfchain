@@ -134,14 +134,35 @@ def scan_zone(text: str, source: str = "<zone>") -> Report:
 
     for name in list(spf_by_name):
         walk(name, frozenset(), 0)
+    names = {name for _, name, _ in records}
+    seen_dmarc_owner = any(n == "_dmarc" or n.startswith("_dmarc.") for n in names)
+    seen_dkim_owner = any("._domainkey." in n or n.endswith("._domainkey") for n in names)
+
+    def add_with(rule_id: str, line: int, evidence: str, severity: str) -> None:
+        r = RULE_BY_ID[rule_id]
+        report.findings.append(Finding(source, line, r.id, r.title, severity, r.why, evidence[:200]))
+
     if not dmarc:
-        add("SP004", 0, "no DMARC record")
+        if seen_dmarc_owner:
+            add("SP004", 0, "no DMARC record")
+        else:
+            # A partial zone dump (only the main name's TXT) cannot prove DMARC is
+            # absent: DMARC lives at _dmarc.<domain>. Report low, not high, and say why.
+            add_with("SP004", 0,
+                     "no DMARC TXT in this dump and no _dmarc.* owner present; verify _dmarc.<domain> directly",
+                     "low")
+            report.notes.append("dump looks partial: include _dmarc.<domain> and <selector>._domainkey.<domain> records to verify DMARC/DKIM")
     else:
         line, value = dmarc[0]
         if re.search(r"\bp\s*=\s*none\b", value, re.I):
             add("SP004", line, value)
     if not dkim:
-        add("SP005", 0, "no DKIM record")
+        if seen_dkim_owner:
+            add("SP005", 0, "no DKIM record")
+        else:
+            add_with("SP005", 0,
+                     "no DKIM TXT in this dump and no ._domainkey. owner present; verify <selector>._domainkey.<domain> directly",
+                     "low")
     if not report.findings:
         report.notes.append("mail authentication chain complete; absence of findings is not proof of deliverability")
     report.notes.append("DNS is read from a zone dump; live resolution requires a separate step")
